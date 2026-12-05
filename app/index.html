@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Engineering Hub</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#00897B">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    html, body { margin:0; height:100%; background:#fff; }
+    iframe { border:0; width:100%; height:100%; display:block; }
+  </style>
+</head>
+<body>
+  <iframe id="app" allow="camera; clipboard-write"></iframe>
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbw2ndXbL0aGAawwnzOe6hP5FmveWCwk-SRWZedfOabxIu-hj9ihj5L7gvlSgx-bjC8k/exec";
+    document.getElementById("app").src = GAS_URL + (location.search || "");
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
