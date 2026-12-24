@@ -163,6 +163,82 @@
     };
 
   </script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function() {
+  let scanner = null;
+  let overlay = null;
+  let appWindow = null;
 
+  function extractId(text) {
+    const s = String(text || "").trim();
+    const m = s.match(/[?&]eqId=([^&#\s]+)/i);
+    if (m) { try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+    return /^https?:\/\//i.test(s) ? "" : s;
+  }
+
+  function closeScanner() {
+    function remove() {
+      scanner = null;
+      if (overlay) { overlay.remove(); overlay = null; }
+    }
+    if (scanner) {
+      scanner.stop().then(function() { try { scanner.clear(); } catch (e) {} remove(); }).catch(remove);
+    } else {
+      remove();
+    }
+  }
+
+  function sendToApp(id) {
+    const frame = document.querySelector("iframe");
+    if (frame && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: "equipmentQR", equipmentId: id }, "*");
+    }
+  }
+
+  function openScanner() {
+    if (overlay) return;
+    overlay = document.createElement("div");
+    overlay.style.cssText =
+      "position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:2147483000;" +
+      "display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;";
+    overlay.innerHTML =
+      '<div style="background:#fff;width:100%;max-width:400px;border-radius:14px;padding:14px;text-align:center;font-family:Arial,sans-serif;">' +
+        '<h3 style="margin:4px 0 10px;">📷 Scan Equipment QR</h3>' +
+        '<div id="wrapperQrReader" style="width:100%;min-height:250px;"></div>' +
+        '<div id="wrapperQrMsg" style="margin-top:8px;font-size:13px;color:#b91c1c;"></div>' +
+        '<button id="wrapperQrClose" style="margin-top:10px;padding:10px 22px;background:#dc3545;color:#fff;border:0;border-radius:8px;font-weight:bold;">Close</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    document.getElementById("wrapperQrClose").onclick = closeScanner;
+
+    let handled = false;
+    scanner = new Html5Qrcode("wrapperQrReader");
+    scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+      function(text) {
+        if (handled) return;
+        const id = extractId(text);
+        if (!id) return;
+        handled = true;
+        closeScanner();
+        sendToApp(id);
+      },
+      function() {}
+    ).catch(function(err) {
+      const m = document.getElementById("wrapperQrMsg");
+      if (m) m.textContent = "Camera തുറക്കാൻ പറ്റിയില്ല: " + (err && err.message ? err.message : err);
+    });
+  }
+
+  window.addEventListener("message", function(e) {
+    if (e.data && e.data.type === "openScanner") {
+      try { e.source.postMessage({ type: "scannerAck" }, "*"); } catch (err) {}
+      openScanner();
+    }
+  });
+})();
+</script>
 </body>
 </html>
