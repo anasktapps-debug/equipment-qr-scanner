@@ -8,15 +8,21 @@
   <meta name="theme-color" content="#00897B">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://script.google.com">
+  <link rel="preload" as="image" href="https://anasktapps-debug.github.io/equipment-qr-scanner/logo.jpeg">
   <link rel="dns-prefetch" href="https://script.google.com">
   <style>
     html, body { margin:0; height:100%; background:#fff; }
     iframe { border:0; width:100%; height:100%; display:block; }
-    #splash {
+        #splash {
       position:fixed; inset:0; background:#fff; z-index:10;
       display:flex; flex-direction:column; align-items:center; justify-content:center;
       transition:opacity .25s ease;
     }
+    #splash .sp-content {
+      display:flex; flex-direction:column; align-items:center;
+      opacity:0; transition:opacity .2s ease;
+    }
+    #splash.ready .sp-content { opacity:1; }
     #splash .logo {
       width:80px; height:80px; border-radius:20px; overflow:hidden;
       border:2px solid #00897b; box-shadow:0 8px 20px rgba(0,137,123,.3);
@@ -24,18 +30,24 @@
     }
     #splash img { width:100%; height:100%; object-fit:cover; }
     #splash h2 { font-family:Arial,sans-serif; color:#00897b; font-size:20px; margin:0 0 15px; }
-    .spin {
-      width:32px; height:32px; border:3px solid #e0e0e0; border-top:3px solid #00897b;
-      border-radius:50%; animation:spin .8s linear infinite;
+    .loadbar {
+      width:140px; height:4px; background:#e0e0e0; border-radius:4px;
+      overflow:hidden; position:relative;
     }
-    @keyframes spin { to { transform:rotate(360deg); } }
+    .loadbar span {
+      position:absolute; top:0; bottom:0; width:40%; background:#00897b;
+      border-radius:4px; animation:loadSlide 1.1s ease-in-out infinite;
+    }
+    @keyframes loadSlide { 0% { left:-40%; } 100% { left:100%; } }
   </style>
 </head>
 <body>
-  <div id="splash">
-    <div class="logo"><img src="https://raw.githubusercontent.com/anasktapps-debug/equipment-qr-scanner/main/logo.jpeg" alt="Logo"></div>
-    <h2>Engineering Hub</h2>
-    <div class="spin"></div>
+   <div id="splash">
+    <div class="sp-content">
+      <div class="logo"><img id="splashLogo" src="https://anasktapps-debug.github.io/equipment-qr-scanner/logo.jpeg" alt="Logo" decoding="sync" fetchpriority="high"></div>
+      <h2>Engineering Hub</h2>
+      <div class="loadbar"><span></span></div>
+    </div>
   </div>
 
   <iframe id="app" allow="camera; clipboard-write"></iframe>
@@ -45,7 +57,17 @@
     const frame = document.getElementById("app");
     const splash = document.getElementById("splash");
 
-    // ---- Splash: iframe load ആയ ഉടൻ മറയ്ക്കുക ----
+       // ---- ലോഗോ പൂർണ്ണമായി ലോഡ് ആയ ശേഷം ഒരുമിച്ച് കാണിക്കുക ----
+    const logoImg = document.getElementById("splashLogo");
+    function showSplashContent() { splash.classList.add("ready"); }
+    if (logoImg && logoImg.decode) {
+      logoImg.decode().then(showSplashContent).catch(showSplashContent);
+    } else if (logoImg) {
+      logoImg.onload = showSplashContent;
+    }
+    setTimeout(showSplashContent, 1500);
+
+    // ---- ആപ്പ് തയ്യാറായി എന്ന സന്ദേശം വരുമ്പോൾ മാത്രം മറയ്ക്കുക ----
     let splashGone = false;
     function hideSplash() {
       if (splashGone) return;
@@ -53,8 +75,17 @@
       splash.style.opacity = "0";
       setTimeout(function () { splash.style.display = "none"; }, 250);
     }
-    frame.addEventListener("load", hideSplash);
-    setTimeout(hideSplash, 8000);
+
+    window.addEventListener("message", function (e) {
+      if (e.data && e.data.type === "appReady" &&
+          /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/.test(e.origin)) {
+        hideSplash();
+      }
+    });
+
+    // ആപ്പിൽ നിന്ന് സന്ദേശം വന്നില്ലെങ്കിൽ സുരക്ഷയ്ക്ക്
+    frame.addEventListener("load", function () { setTimeout(hideSplash, 5000); });
+    setTimeout(hideSplash, 15000);
 
     frame.src = GAS_URL + (location.search || "");
 
